@@ -1,0 +1,32 @@
+name: flask-github-login
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flask-github-login
+    env:
+      # Mockatoo's free local GitHub mock: no secrets needed.
+      MOCKATOO_URL: http://127.0.0.1:4010
+      MOCKATOO_TEST_EMAIL: test@example.com
+      MOCKATOO_TEST_PASSWORD: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -U Flask Authlib requests pytest playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Test against the local GitHub mock
+        run: |
+          npx -y @mockatoo/mockatoo@0.4.0 local --port 4010 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:4010/github/avatar.svg
+          pytest -v
